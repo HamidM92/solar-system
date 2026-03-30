@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dynamic Solar System</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: radial-gradient(circle at center, #0b1020 0%, #03060d 70%, #000 100%);
+      overflow: hidden;
+      color: white;
+    }
+
+    canvas {
+      display: block;
+    }
+
+    .hud {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(6px);
+      padding: 14px 16px;
+      border-radius: 14px;
+      max-width: 320px;
+      z-index: 10;
+    }
+
+    .hud h1 {
+      font-size: 20px;
+      margin-bottom: 8px;
+    }
+
+    .hud p {
+      font-size: 13px;
+      line-height: 1.5;
+      opacity: 0.9;
+      margin-bottom: 10px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .controls label {
+      font-size: 13px;
+    }
+
+    .controls input[type="range"] {
+      width: 160px;
+    }
+
+    .legend {
+      position: fixed;
+      right: 16px;
+      top: 16px;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 12px 14px;
+      z-index: 10;
+    }
+
+    .legend h2 {
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+
+    .legend ul {
+      list-style: none;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .legend li span {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <h1>Dynamic Solar System</h1>
+    <p>
+      The Sun stays in the center while the planets orbit around it.
+      Use the speed slider to make the system move faster or slower.
+    </p>
+    <div class="controls">
+      <label for="speed">Orbit Speed</label>
+      <input id="speed" type="range" min="0.2" max="3" step="0.1" value="1" />
+      <span id="speedValue">1.0x</span>
+    </div>
+  </div>
+
+  <div class="legend">
+    <h2>Planets</h2>
+    <ul id="planetList"></ul>
+  </div>
+
+  <canvas id="solarCanvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById("solarCanvas");
+    const ctx = canvas.getContext("2d");
+    const speedSlider = document.getElementById("speed");
+    const speedValue = document.getElementById("speedValue");
+    const planetList = document.getElementById("planetList");
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
+
+    const sun = {
+      radius: 36,
+      glow: 70
+    };
+
+    const planets = [
+      { name: "Mercury", orbit: 70, radius: 5, color: "#b7b7b7", speed: 0.048 },
+      { name: "Venus", orbit: 105, radius: 8, color: "#d9b36c", speed: 0.035 },
+      { name: "Earth", orbit: 145, radius: 9, color: "#4da6ff", speed: 0.029 },
+      { name: "Mars", orbit: 185, radius: 7, color: "#c1440e", speed: 0.024 },
+      { name: "Jupiter", orbit: 245, radius: 17, color: "#d2b48c", speed: 0.013 },
+      { name: "Saturn", orbit: 310, radius: 15, color: "#d8c08c", speed: 0.010 },
+      { name: "Uranus", orbit: 370, radius: 12, color: "#7fffd4", speed: 0.007 },
+      { name: "Neptune", orbit: 430, radius: 12, color: "#4169e1", speed: 0.005 }
+    ];
+
+    planets.forEach(planet => {
+      const li = document.createElement("li");
+      li.innerHTML = `<span style="background:${planet.color}"></span>${planet.name}`;
+      planetList.appendChild(li);
+    });
+
+    const starLayer = document.createElement("canvas");
+    const starCtx = starLayer.getContext("2d");
+
+    function buildStarLayer() {
+      starLayer.width = canvas.width;
+      starLayer.height = canvas.height;
+      starCtx.clearRect(0, 0, starLayer.width, starLayer.height);
+
+      for (let i = 0; i < 220; i++) {
+        const x = Math.random() * starLayer.width;
+        const y = Math.random() * starLayer.height;
+        const size = Math.random() * 2;
+        const alpha = Math.random() * 0.8 + 0.2;
+        starCtx.beginPath();
+        starCtx.fillStyle = `rgba(255,255,255,${alpha})`;
+        starCtx.arc(x, y, size, 0, Math.PI * 2);
+        starCtx.fill();
+      }
+    }
+
+    buildStarLayer();
+    window.addEventListener("resize", buildStarLayer);
+
+    let time = 0;
+
+    function drawSun(cx, cy) {
+      const glowGradient = ctx.createRadialGradient(cx, cy, 10, cx, cy, sun.glow);
+      glowGradient.addColorStop(0, "rgba(255, 204, 51, 0.9)");
+      glowGradient.addColorStop(0.4, "rgba(255, 170, 0, 0.35)");
+      glowGradient.addColorStop(1, "rgba(255, 140, 0, 0)");
+      ctx.beginPath();
+      ctx.fillStyle = glowGradient;
+      ctx.arc(cx, cy, sun.glow, 0, Math.PI * 2);
+      ctx.fill();
+
+      const sunGradient = ctx.createRadialGradient(cx - 10, cy - 10, 8, cx, cy, sun.radius);
+      sunGradient.addColorStop(0, "#fff3b0");
+      sunGradient.addColorStop(0.5, "#ffd54d");
+      sunGradient.addColorStop(1, "#ff8c00");
+      ctx.beginPath();
+      ctx.fillStyle = sunGradient;
+      ctx.arc(cx, cy, sun.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawOrbit(cx, cy, orbitRadius) {
+      ctx.beginPath();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+      ctx.lineWidth = 1;
+      ctx.arc(cx, cy, orbitRadius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    function drawPlanetLabel(name, x, y) {
+      ctx.font = "12px Arial";
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.fillText(name, x + 12, y - 10);
+    }
+
+    function animate() {
+      const speedMultiplier = parseFloat(speedSlider.value);
+      speedValue.textContent = `${speedMultiplier.toFixed(1)}x`;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(starLayer, 0, 0);
+
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+
+      drawSun(cx, cy);
+
+      planets.forEach((planet, index) => {
+        drawOrbit(cx, cy, planet.orbit);
+
+        const angle = time * planet.speed * speedMultiplier + index;
+        const x = cx + Math.cos(angle) * planet.orbit;
+        const y = cy + Math.sin(angle) * planet.orbit;
+
+        ctx.beginPath();
+        ctx.fillStyle = planet.color;
+        ctx.arc(x, y, planet.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (planet.name === "Saturn") {
+          ctx.beginPath();
+          ctx.strokeStyle = "rgba(230, 210, 160, 0.8)";
+          ctx.lineWidth = 2;
+          ctx.ellipse(x, y, planet.radius + 6, planet.radius + 2, Math.PI / 6, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        drawPlanetLabel(planet.name, x, y);
+      });
+
+      time += 1;
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  </script>
+</body>
+</html>

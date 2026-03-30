@@ -1,0 +1,15 @@
+{
+  "name": "solar-system-app",
+  "version": "1.0.0",
+  "description": "Dynamic solar system app with Node.js and Express",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": ["nodejs", "express", "solar-system", "docker"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
